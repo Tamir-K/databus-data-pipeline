@@ -232,8 +232,7 @@ def load_day(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Load daily GTFS archive snapshots into "
-        "s3://<bucket>/<table>/YYYY/MM/DD.parquet"
+        description="Load daily GTFS archive snapshots into s3://<bucket>/<table>/YYYY/MM/DD.parquet"
     )
     parser.add_argument("--from", dest="start", type=date.fromisoformat, help="first day")
     parser.add_argument("--to", dest="end", type=date.fromisoformat, help="last day")

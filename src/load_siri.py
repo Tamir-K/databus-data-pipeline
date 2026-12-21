@@ -295,8 +295,7 @@ def resolve_range(args: argparse.Namespace) -> tuple[date, date]:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Load SIRI stop-monitoring snapshots into "
-            "s3://<bucket>/siri_vehicle_location/YYYY/MM/DD.parquet"
+            "Load SIRI stop-monitoring snapshots into s3://<bucket>/siri_vehicle_location/YYYY/MM/DD.parquet"
         )
     )
     parser.add_argument("--from", dest="start", type=parse_date, help="first day (inclusive)")

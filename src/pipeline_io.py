@@ -33,11 +33,11 @@ def make_session(*, identity_encoding: bool = False) -> requests.Session:
 
 def make_s3(endpoint: str, region: str) -> Minio:
     return Minio(
-        endpoint,
+        endpoint.removeprefix("http://").removeprefix("https://"),
         access_key=require_env("AWS_ACCESS_KEY_ID"),
         secret_key=require_env("AWS_SECRET_ACCESS_KEY"),
         region=region,
-        secure=True,
+        secure=not endpoint.startswith("http://"),
     )
 
 

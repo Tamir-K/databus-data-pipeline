@@ -1,0 +1,33 @@
+services:
+  minio:
+    image: alpine/minio:RELEASE.2025-10-15T17-29-55Z
+    user: '0'
+    command: [ server, /data, --console-address, ':9001' ]
+    healthcheck:
+      test: [ CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9000/minio/health/ready' ]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - minio-data:/data
+
+  minio-bucket:
+    image: alpine:3.23
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      S3_BUCKET: ${S3_BUCKET:-databus-duckdb}
+      MC_HOST_dev: http://minioadmin:minioadmin@minio:9000
+    entrypoint: [ /bin/sh, -ec ]
+    command:
+      - |
+        apk add --no-cache minio-client
+        mcli mb --ignore-existing "dev/$$S3_BUCKET"
+        mcli anonymous set download "dev/$$S3_BUCKET"
+
+volumes:
+  minio-data:
