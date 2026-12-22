@@ -85,9 +85,13 @@
       {%- endfor -%}
     {%- endif -%}
 
+    {% set sort_columns = config.get('meta', {}).get('parquet_sort', []) %}
     {% call statement('promote', language='sql') -%}
       copy (
         select * from read_parquet('{{ adapter.escape_sql_string(temp_file) }}')
+        {% if sort_columns and env_var('DATABUS_SORT_PARQUET', '0') == '1' %}
+          order by {% for column in sort_columns %}{{ adapter.quote(column) }}{% if not loop.last %}, {% endif %}{% endfor %}
+        {% endif %}
       ) to '{{ adapter.escape_sql_string(file_location) }}'
       (FORMAT PARQUET, COMPRESSION ZSTD)
     {%- endcall %}

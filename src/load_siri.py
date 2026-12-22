@@ -37,6 +37,10 @@ DATASET = "siri_vehicle_location"
 DEFAULT_ARCHIVE_URL = "https://open-bus-siri-requester.hasadna.org.il"
 DEFAULT_LOOKBACK_DAYS = 8
 DUCKDB_MEMORY_LIMIT = "4GB"
+SIRI_HOUR_ORDER = (
+    "date_trunc('hour', recorded_at_time AT TIME ZONE 'UTC'), "
+    "operator_ref, line_ref, data_frame_ref, dated_vehicle_journey_ref, recorded_at_time"
+)
 
 COLUMNS = [
     "siri_snapshot_id",
@@ -190,6 +194,7 @@ def write_snapshot_rows(appender: duckdb.Appender, rows: list[dict[str, str | No
 
 
 def dedupe_to_parquet(connection: duckdb.DuckDBPyConnection, output_path: Path) -> int:
+    order = f"ORDER BY {SIRI_HOUR_ORDER}" if os.getenv("DATABUS_SORT_PARQUET") == "1" else ""
     group_by = ", ".join(f'"{column}"' for column in DEDUPE_COLUMNS)
     select_columns = ", ".join(
         ['min("siri_snapshot_id") AS "siri_snapshot_id"']
@@ -201,6 +206,7 @@ def dedupe_to_parquet(connection: duckdb.DuckDBPyConnection, output_path: Path) 
             SELECT {select_columns}
             FROM snapshots
             GROUP BY {group_by}
+            {order}
         )
         TO {_sql_literal(str(output_path))}
         (FORMAT PARQUET, COMPRESSION ZSTD)

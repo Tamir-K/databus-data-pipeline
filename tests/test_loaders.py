@@ -99,3 +99,20 @@ def test_gtfs_build_day_files(tmp_path: Path, monkeypatch) -> None:
 
     for table in load_gtfs.TABLES:
         assert (out_dir / f"{table}.parquet").exists()
+
+
+def test_sorted_siri_write(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABUS_SORT_PARQUET", "1")
+    path = tmp_path / "sorted.parquet"
+    with duckdb.connect() as db:
+        db.execute("SET TimeZone='Asia/Kathmandu'")
+        load_siri.create_snapshot_table(db)
+        db.execute("""INSERT INTO snapshots (siri_snapshot_id, recorded_at_time, operator_ref)
+            VALUES ('b','2026-01-01 00:50:00+00','1'),
+                   ('a','2026-01-01 00:50:00+00','1'),
+                   ('c','2026-01-01 00:05:00+00','2'),
+                   ('d','2026-01-01 01:01:00+00','0')""")
+        assert load_siri.dedupe_to_parquet(db, path) == 3
+        assert db.execute(
+            "SELECT siri_snapshot_id FROM read_parquet(?)", [str(path)]
+        ).fetchall() == [("a",), ("c",), ("d",)]

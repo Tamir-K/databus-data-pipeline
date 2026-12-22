@@ -1,3 +1,5 @@
+{{ config(meta={'parquet_sort': ['gtfs_ride_id', 'stop_sequence']}) }}
+
 -- Materialized so DuckDB joins trips to stop_times before stops. Otherwise its
 -- join reordering can join trips to stops on date alone, exploding the rows.
 with active_stop_times as materialized (
